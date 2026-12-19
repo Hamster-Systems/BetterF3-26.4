@@ -8,12 +8,15 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import me.cominixo.betterf3.ducks.ClientChunkManagerAccess;
 import me.cominixo.betterf3.ducks.ClientChunkMapAccess;
 import me.cominixo.betterf3.utils.DebugLine;
 import me.cominixo.betterf3.utils.Utils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.debug.DebugFact;
 import net.minecraft.client.multiplayer.ClientChunkCache;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ViewArea;
@@ -32,6 +35,7 @@ import net.minecraft.world.level.NaturalSpawner;
  * The Chunks module.
  */
 public class ChunksModule extends BaseModule {
+    private static final Pattern SECTION_COUNTS = Pattern.compile("(\\d+)\\s*/\\s*(\\d+)");
     private static final int LINE_CHUNK_SECTIONS = 0;
     private static final int LINE_CHUNK_CULLING = 1;
     private static final int LINE_PENDING_CHUNKS = 2;
@@ -114,19 +118,18 @@ public class ChunksModule extends BaseModule {
      */
     public void update(final Minecraft client) {
 
-        final ViewArea viewArea = client.levelRenderer.viewArea();
-        final int totalChunks = viewArea == null ? 0 : viewArea.size();
-        final int renderedChunks = client.levelExtractor.countRenderedSections();
-        // Render replacements may expose a dummy vanilla view area. Do not report an impossible total.
-        final String totalSectionCount = viewArea != null && totalChunks >= renderedChunks
-                ? Integer.toString(totalChunks)
+        if (client.level == null) {
+            return;
+        }
+
+        final int[] sectionCounts = sectionCounts(client);
+        final int renderedChunks = sectionCounts[0];
+        final String totalSectionCount = sectionCounts[1] >= renderedChunks
+                ? Integer.toString(sectionCounts[1])
                 : "N/A";
 
         final SectionRenderDispatcher chunkBuilder = client.levelRenderer.sectionRenderDispatcher();
 
-        if (client.level == null) {
-            return;
-        }
         final ClientLevel clientLevel = client.level;
         final ClientChunkCache clientChunkManager = clientLevel.getChunkSource();
         final ClientChunkManagerAccess clientChunkManagerMixin = (ClientChunkManagerAccess) clientChunkManager;
@@ -209,6 +212,37 @@ public class ChunksModule extends BaseModule {
                         chunkPos.getRegionLocalX(),
                         chunkPos.getRegionLocalZ());
         lines.get(LINE_CHUNK_FILE).value(regionFile);
+    }
+
+    private static int[] sectionCounts(final Minecraft client) {
+        final ViewArea viewArea = client.levelRenderer.viewArea();
+        final int rendered = client.levelExtractor.countRenderedSections();
+        final int[] counts = {rendered, viewArea == null ? -1 : viewArea.size()};
+
+        // Render replacements such as Sodium can supply a dummy vanilla view area.
+        // Ask the active renderer through the game's debug-fact API instead.
+        client.levelExtractor.sectionStatistics((name, fill) -> {
+            if (!"Chunk Sections".equalsIgnoreCase(name)) {
+                return;
+            }
+            final DebugFact fact = new DebugFact();
+            fill.accept(fact);
+            final Matcher matcher = SECTION_COUNTS.matcher(fact.result().getString().trim());
+            if (!matcher.matches()) {
+                return;
+            }
+            try {
+                final int visible = Integer.parseInt(matcher.group(1));
+                final int total = Integer.parseInt(matcher.group(2));
+                if (total >= visible) {
+                    counts[0] = visible;
+                    counts[1] = total;
+                }
+            } catch (NumberFormatException ignored) {
+                // An unsupported counter format must not break the debug screen.
+            }
+        });
+        return counts;
     }
 
     @Override
