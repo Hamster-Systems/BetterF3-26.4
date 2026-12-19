@@ -18,7 +18,7 @@ on:
         type: boolean
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -63,23 +63,3 @@ jobs:
             build/libs
             **/build/libs/
 
-      - name: Release Version to GitHub
-        uses: softprops/action-gh-release@v3
-        if: ${{ github.event.inputs.release }}
-        with:
-          body_path: ${{ github.workspace }}/build/CHANGELOG.md
-          tag_name: v${{ env.mod_version }}
-          name: BetterF3 v${{ env.mod_version }}
-          target_commitish: ${{ github.sha }}
-          files: |
-            **/build/libs/BetterF3-*-NeoForge-*.jar
-            **/build/libs/BetterF3-*-Fabric-*.jar
-
-      - name: Release Version to 3rd Parties
-        if: ${{ github.event.inputs.release && github.triggering_actor == 'TreyRuffy' }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CURSE_API_KEY: ${{ secrets.TREY_CURSE_API_KEY }}
-          MODRINTH_TOKEN: ${{ secrets.TREY_MODRINTH_API_KEY }}
-        run: |
-          ./gradlew publish publishUnified --stacktrace

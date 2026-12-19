@@ -113,7 +113,7 @@ unifiedPublishing {
             }
         }
 
-        var CURSE_API_KEY = project.findProperty("CURSE_API_KEY") ?: System.getenv("CURSE_API_KEY")
+        var CURSE_API_KEY = null // Fork: upstream publishing disabled
         if (CURSE_API_KEY != null && CURSE_API_KEY instanceof String) {
             curseforge {
                 token.set(CURSE_API_KEY)
@@ -122,7 +122,7 @@ unifiedPublishing {
             }
         }
 
-        var MODRINTH_TOKEN = project.findProperty("MODRINTH_TOKEN") ?: System.getenv("MODRINTH_TOKEN")
+        var MODRINTH_TOKEN = null // Fork: upstream publishing disabled
         if (MODRINTH_TOKEN != null && MODRINTH_TOKEN instanceof String) {
             modrinth {
                 token.set(MODRINTH_TOKEN)
