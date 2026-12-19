@@ -64,7 +64,7 @@ public class MiscLeftModule extends BaseModule {
     /**
      * Updates the lines.
      *
-     * @param lines the lines
+     * @param immutableLines the lines
      */
     public void update(final List<String> immutableLines) {
         final List<String> lines = new ArrayList<>(immutableLines);
