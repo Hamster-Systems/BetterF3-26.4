@@ -117,6 +117,10 @@ public class ChunksModule extends BaseModule {
         final ViewArea viewArea = client.levelRenderer.viewArea();
         final int totalChunks = viewArea == null ? 0 : viewArea.size();
         final int renderedChunks = client.levelExtractor.countRenderedSections();
+        // Render replacements may expose a dummy vanilla view area. Do not report an impossible total.
+        final String totalSectionCount = viewArea != null && totalChunks >= renderedChunks
+                ? Integer.toString(totalChunks)
+                : "N/A";
 
         final SectionRenderDispatcher chunkBuilder = client.levelRenderer.sectionRenderDispatcher();
 
@@ -159,7 +163,7 @@ public class ChunksModule extends BaseModule {
                 Utils.styledText(I18n.get("text.betterf3.line.rendered"), valueColor),
                 Utils.styledText(I18n.get("text.betterf3.line.total"), this.totalColor),
                 Utils.styledText(Integer.toString(renderedChunks), valueColor),
-                Utils.styledText(Integer.toString(totalChunks), this.totalColor));
+                Utils.styledText(totalSectionCount, this.totalColor));
 
         // Chunk Sections
         lines.get(LINE_CHUNK_SECTIONS).value(chunkValues);
@@ -170,10 +174,14 @@ public class ChunksModule extends BaseModule {
         // TODO make this work properly with Canvas (chunkBuilderAccessor is null when using it)
         if (chunkBuilder != null) {
             final SectionRenderDispatcher nonNullChunkBuilder = Objects.requireNonNull(chunkBuilder);
-            // Pending chunk uploads
+            // The compile queue is not the GPU upload queue; 26.4 exposes no separate upload count here.
             lines.get(LINE_PENDING_CHUNKS).value(nonNullChunkBuilder.getCompileQueueSize());
-            lines.get(LINE_PENDING_UPLOADS).value(nonNullChunkBuilder.getCompileQueueSize());
+            lines.get(LINE_PENDING_UPLOADS).value("N/A");
             lines.get(LINE_AVAILABLE_BUFFERS).value(nonNullChunkBuilder.getFreeBufferCount());
+        } else {
+            lines.get(LINE_PENDING_CHUNKS).value("N/A");
+            lines.get(LINE_PENDING_UPLOADS).value("N/A");
+            lines.get(LINE_AVAILABLE_BUFFERS).value("N/A");
         }
 
         // Loaded Chunks (Server)
