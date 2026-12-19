@@ -38,6 +38,8 @@ dependencies {
         exclude module: 'guava'
     }
 
+    implementation "me.shedaniel.cloth:cloth-config-neoforge:${project.cloth_version}"
+
     common(project(path: ":common", configuration: "default")) { transitive = false }
     shadowCommon(project(path: ":common", configuration: "default")) { transitive = false }
 }
@@ -78,44 +80,6 @@ publishing {
     publications {
         mavenJava(MavenPublication) {
             from components.java
-        }
-    }
-}
-
-unifiedPublishing {
-    project {
-        displayName.set("BetterF3 NeoForge v${project.version} (${project.supported_minecraft_versions})")
-        version = project.version
-        changelog = releaseChangelog()
-        releaseType.set(project.releaseType)
-        List<String> mcVersions = project.supported_minecraft_versions_list.split(",")
-        gameVersions.set(mcVersions)
-        gameLoaders = ["neoforge"]
-
-        mainPublication(tasks.shadowJar)
-
-        relations {
-            depends {
-                curseforge.set "cloth-config"
-                modrinth.set "cloth-config"
-            }
-        }
-
-        var CURSE_API_KEY = project.findProperty("CURSE_API_KEY") ?: System.getenv("CURSE_API_KEY")
-        if (CURSE_API_KEY != null && CURSE_API_KEY instanceof String) {
-            curseforge {
-                token.set(CURSE_API_KEY)
-                id = rootProject.curseforge_id
-                gameVersions.addAll("Java 25", "Client")
-            }
-        }
-
-        var MODRINTH_TOKEN = project.findProperty("MODRINTH_TOKEN") ?: System.getenv("MODRINTH_TOKEN")
-        if (MODRINTH_TOKEN != null && MODRINTH_TOKEN instanceof String) {
-            modrinth {
-                token.set(MODRINTH_TOKEN)
-                id = rootProject.modrinth_id
-            }
         }
     }
 }

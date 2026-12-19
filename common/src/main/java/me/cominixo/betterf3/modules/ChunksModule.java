@@ -16,6 +16,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientChunkCache;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.ViewArea;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.server.IntegratedServer;
@@ -113,12 +114,8 @@ public class ChunksModule extends BaseModule {
      */
     public void update(final Minecraft client) {
 
-        final int totalChunks;
-        if (client.levelRenderer.viewArea == null) {
-            totalChunks = 0;
-        } else {
-            totalChunks = client.levelRenderer.viewArea.sections.size();
-        }
+        final ViewArea viewArea = client.levelRenderer.viewArea();
+        final int totalChunks = viewArea == null ? 0 : viewArea.size();
         final int renderedChunks = client.levelExtractor.countRenderedSections();
 
         final SectionRenderDispatcher chunkBuilder = client.levelRenderer.sectionRenderDispatcher();

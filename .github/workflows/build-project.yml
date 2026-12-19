@@ -10,12 +10,6 @@ on:
       - 'LICENSE.txt'
       - 'CONTRIBUTING.md'
   workflow_dispatch:
-    inputs:
-      release:
-        description: Publish a Release
-        required: true
-        default: false
-        type: boolean
 
 permissions:
   contents: read
@@ -38,14 +32,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Build with Gradle
-        run: ./gradlew build --stacktrace
-
-      - name: Submit dependency graph
-        if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork }}
-        uses: gradle/actions/dependency-submission@v6
-        with:
-          dependency-graph: generate-and-submit
-          dependency-graph-continue-on-failure: false
+        run: ./gradlew build :fabric:shadowJar :neoforge:shadowJar --stacktrace
 
       - name: Setup Environment Variables
         run: |

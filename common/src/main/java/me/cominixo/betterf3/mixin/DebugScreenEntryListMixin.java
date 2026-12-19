@@ -33,7 +33,9 @@ public abstract class DebugScreenEntryListMixin {
             return;
         }
         if (GeneralOptions.enableAnimations) {
-            if (this.isOverlayVisible && !visible && !closingAnimation) {
+            if (visible && closingAnimation) {
+                closingAnimation = false;
+            } else if (this.isOverlayVisible && !visible && !closingAnimation) {
                 closingAnimation = true;
             } else if (!this.isOverlayVisible && visible) {
                 closingAnimation = false;
@@ -42,6 +44,8 @@ public abstract class DebugScreenEntryListMixin {
                 this.rebuildCurrentList();
             }
         } else {
+            closingAnimation = false;
+            xPos = 0;
             this.isOverlayVisible = visible;
             this.rebuildCurrentList();
         }
