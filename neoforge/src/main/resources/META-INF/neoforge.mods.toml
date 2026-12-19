@@ -1,15 +1,14 @@
 modLoader = "javafml"
 loaderVersion = "*"
 license = "MIT"
-displayURL = "https://github.com/TreyRuffy/BetterF3/"
-issueTrackerURL="https://github.com/TreyRuffy/BetterF3/issues/"
+displayURL = "https://github.com/Hamster-Systems/BetterF3-26.4/"
+issueTrackerURL="https://github.com/Hamster-Systems/BetterF3-26.4/issues/"
 
 [[mods]]
 modId = "betterf3"
 version = "${version}"
 displayName = "BetterF3"
-updateJSONURL="https://api.modrinth.com/updates/betterf3/forge_updates.json"
-displayURL="https://modrinth.com/mod/betterf3"
+displayURL="https://github.com/Hamster-Systems/BetterF3-26.4"
 iconFile="icon.png"
 authors = "TreyRuffy and cominixo"
 description = '''
@@ -25,19 +24,18 @@ The creator would like to thank:
 file = "META-INF/accesstransformer.cfg"
 
 [[mixins]]
-config = "betterf3.neoforge.mixins.json"
-
-[[mixins]]
 config = "betterf3.mixins.json"
 
 [[dependencies.betterf3]]
 modId = "minecraft"
-mandatory = true
-versionRange = "[26.3,)"
+type = "required"
+versionRange = "[26.4]"
 ordering = "NONE"
-side = "BOTH"
+side = "CLIENT"
 
 [[dependencies.betterf3]]
 modId = "cloth_config"
-versionRange = "[26.3.0,)"
-mandatory = true
+versionRange = "[26.4.0,)"
+type = "required"
+
+side = "CLIENT"

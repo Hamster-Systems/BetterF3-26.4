@@ -5,16 +5,18 @@ import static me.cominixo.betterf3.utils.Utils.closingAnimation;
 import static me.cominixo.betterf3.utils.Utils.lastAnimationUpdate;
 import static me.cominixo.betterf3.utils.Utils.xPos;
 
-import java.util.Collection;
+import java.util.ArrayList;
 import java.util.List;
 import me.cominixo.betterf3.config.GeneralOptions;
+import me.cominixo.betterf3.ducks.DebugOverlayAccess;
+import me.cominixo.betterf3.utils.DebugRenderer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.DebugScreenOverlay;
-import net.minecraft.client.gui.components.debug.DebugEntryNoop;
-import net.minecraft.client.gui.components.debug.DebugScreenEntries;
-import net.minecraft.client.gui.components.debug.DebugScreenEntryList;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.gui.components.debug.DebugColumn;
+import net.minecraft.client.gui.components.debug.DebugGroupContents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -22,151 +24,142 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * The Debug Screen Overlay.
+ * Renders BetterF3 around the 26.4 grouped debug overlay extraction.
  */
 @Mixin(DebugScreenOverlay.class)
 @SuppressWarnings("NullAway.Init")
-public abstract class DebugMixin {
+public abstract class DebugMixin implements DebugOverlayAccess {
 
-    /**
-     * Toggles the debug HUD.
-     */
-    @Final
     @Shadow
+    @Final
     private Minecraft minecraft;
+    @Shadow
+    @Final
+    private Font font;
+    @Shadow
+    @Final
+    private DebugColumn leftColumn;
+    @Shadow
+    @Final
+    private DebugColumn rightColumn;
 
     @Unique
-    private static final Identifier BETTERF3_RESOURCE = DebugScreenEntries.register("betterf3", new DebugEntryNoop());
-
+    private final List<String> betterf3$left = new ArrayList<>();
     @Unique
-    private static final List<Identifier> BETTERF3_LIST = List.of(BETTERF3_RESOURCE);
-
+    private final List<String> betterf3$right = new ArrayList<>();
     @Unique
-    private boolean betterf3$posePushed;
+    private boolean betterf3$active;
+    @Unique
+    private boolean betterf3$leftCustom;
+    @Unique
+    private boolean betterf3$rightCustom;
+    @Unique
+    private int betterf3$width;
 
-    /**
-     * Ensures that the TPS graph works.
-     *
-     * @param graphics Draw Context
-     * @param ci Callback info
-     */
-    @Inject(method = "extractRenderState", at = @At(value = "HEAD"))
-    public void renderBefore(final GuiGraphicsExtractor graphics, final CallbackInfo ci) {
-        if (GeneralOptions.disableMod || !this.minecraft.debugEntries.isOverlayVisible()) {
+    @Inject(method = "extractRenderState", at = @At("HEAD"))
+    private void betterf3$begin(final GuiGraphicsExtractor graphics, final CallbackInfo ci) {
+        betterf3$left.clear();
+        betterf3$right.clear();
+        betterf3$leftCustom = false;
+        betterf3$rightCustom = false;
+        betterf3$width = graphics.guiWidth();
+        betterf3$active = !GeneralOptions.disableMod && minecraft.debugEntries.isOverlayVisible();
+        if (!betterf3$active) {
             return;
         }
-        this.betterf3$posePushed = true;
-        graphics.pose().pushMatrix();
+        betterf3$animate();
+        betterf3$active = minecraft.debugEntries.isOverlayVisible();
     }
 
-    @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void renderAfter(final GuiGraphicsExtractor graphics, final CallbackInfo ci) {
-        if (this.betterf3$posePushed) {
-            graphics.pose().popMatrix();
-            this.betterf3$posePushed = false;
-        }
-    }
-
-    @Redirect(
-            method = "extractRenderState",
-            at =
-                    @At(
-                            value = "INVOKE",
-                            target =
-                                    "Lnet/minecraft/client/gui/components/debug/DebugScreenEntryList;getCurrentlyEnabled()Ljava/util/Collection;"))
-    private Collection<Identifier> currentlyEnabled(final DebugScreenEntryList instance) {
-        if (!GeneralOptions.disableMod && this.minecraft.debugEntries.isOverlayVisible()) {
-            return BETTERF3_LIST;
-        }
-        return instance.getCurrentlyEnabled();
-    }
-
-    @Redirect(
-            method = "extractRenderState",
-            at =
-                    @At(
-                            value = "INVOKE",
-                            target =
-                                    "Lnet/minecraft/client/gui/components/debug/DebugScreenEntryList;isOverlayVisible()Z"))
-    private boolean isF3Visible(final DebugScreenEntryList instance) {
-        if (!GeneralOptions.disableMod && this.minecraft.debugEntries.isOverlayVisible()) {
+    @Override
+    public boolean betterf3$capture(
+            final DebugGroupContents contents, final DebugColumn.Side side, final int width) {
+        if (!betterf3$active) {
             return false;
         }
-        return instance.isOverlayVisible();
-    }
-
-    /**
-     * Modifies the font scale.
-     *
-     * @param graphics Draw Context
-     * @param ci Callback info
-     */
-    @Inject(
-            method = "extractRenderState",
-            at =
-                    @At(
-                            value = "INVOKE",
-                            target =
-                                    "Lnet/minecraft/client/gui/components/debug/DebugScreenEntryList;getCurrentlyEnabled()Ljava/util/Collection;",
-                            shift = At.Shift.AFTER))
-    public void renderFontScaleBefore(final GuiGraphicsExtractor graphics, final CallbackInfo ci) {
-        if (!GeneralOptions.disableMod && this.minecraft.debugEntries.isOverlayVisible()) {
-            graphics.pose().scale((float) GeneralOptions.fontScale, (float) GeneralOptions.fontScale);
+        betterf3$width = width;
+        final boolean left = side == DebugColumn.Side.LEFT;
+        // Groups with non-text renderers must keep their original visual layout.
+        if (!contents.customRenderers().isEmpty()) {
+            if (left) {
+                betterf3$leftCustom = true;
+            } else {
+                betterf3$rightCustom = true;
+            }
+            return false;
         }
+        final List<String> lines = left ? betterf3$left : betterf3$right;
+        lines.addAll(contents.lines());
+        contents.facts().forEach(fact -> lines.add(fact.getFirst() + ": " + fact.getSecond().getString()));
+        return true;
     }
 
-    /**
-     * Renders the animation.
-     *
-     * @param graphics Draw Context
-     * @param ci Callback info
-     */
-    @Inject(
-            method = "extractRenderState",
-            at =
-                    @At(
-                            value = "INVOKE",
-                            target = "Lnet/minecraft/util/profiling/ProfilerFiller;push(Ljava/lang/String;)V"))
-    public void renderAnimation(final GuiGraphicsExtractor graphics, final CallbackInfo ci) {
-
-        if (GeneralOptions.disableMod) {
+    @Inject(method = "extractRenderState", at = @At("RETURN"))
+    private void betterf3$finish(final GuiGraphicsExtractor graphics, final CallbackInfo ci) {
+        if (!betterf3$active) {
             return;
         }
+        betterf3$active = false;
+        final int width = Math.max(1, betterf3$width);
+        final float guiScale = (float) graphics.guiWidth() / width;
+        final List<Component> left = DebugRenderer.newText(minecraft, true, betterf3$left, betterf3$right);
+        final List<Component> right = DebugRenderer.newText(minecraft, false, betterf3$left, betterf3$right);
+
+        graphics.pose().pushMatrix();
+        try {
+            graphics.pose().scale(guiScale, guiScale);
+            betterf3$drawColumn(graphics, left, width, true, betterf3$leftCustom ? leftColumn.getHeightSoFar() : 0);
+            betterf3$drawColumn(graphics, right, width, false, betterf3$rightCustom ? rightColumn.getHeightSoFar() : 0);
+        } finally {
+            graphics.pose().popMatrix();
+        }
+    }
+
+    @Unique
+    private void betterf3$drawColumn(
+            final GuiGraphicsExtractor graphics,
+            final List<Component> lines,
+            final int width,
+            final boolean left,
+            final int top) {
+        graphics.pose().pushMatrix();
+        try {
+            graphics.pose().translate(0, top);
+            graphics.pose().scale((float) GeneralOptions.fontScale, (float) GeneralOptions.fontScale);
+            if (left) {
+                DebugRenderer.drawLeftText(lines, graphics, width, font, null);
+            } else {
+                DebugRenderer.drawRightText(lines, graphics, width, font, null);
+            }
+        } finally {
+            graphics.pose().popMatrix();
+        }
+    }
+
+    @Unique
+    private void betterf3$animate() {
         if (!GeneralOptions.enableAnimations) {
             return;
-        } // Only displays the animation if set to true
-
-        final long time = Util.getMillis();
-        if (time - lastAnimationUpdate >= 10 && (xPos != 0 || closingAnimation)) {
-
-            int i = ((START_X_POS / 2 + xPos) / 10) - 9;
-
-            if (xPos != 0 && !closingAnimation) {
-                xPos = (int) (xPos / GeneralOptions.animationSpeed);
-                xPos -= i;
-            }
-
-            if (i == 0) {
-                i = 1;
-            }
-
-            if (closingAnimation) {
-
-                xPos += i;
-                xPos = (int) (xPos * GeneralOptions.animationSpeed);
-
-                if (xPos >= 300) {
-                    closingAnimation = false;
-                    this.minecraft.debugEntries.isOverlayVisible = false;
-                    this.minecraft.debugEntries.rebuildCurrentList();
-                }
-            }
-
-            lastAnimationUpdate = time;
         }
+        final long time = Util.getMillis();
+        if (time - lastAnimationUpdate < 10 || (xPos == 0 && !closingAnimation)) {
+            return;
+        }
+        final int step = Math.max(1, ((START_X_POS / 2 + xPos) / 10) - 9);
+        if (closingAnimation) {
+            xPos = (int) ((xPos + step) * GeneralOptions.animationSpeed);
+            if (xPos >= START_X_POS) {
+                closingAnimation = false;
+                xPos = START_X_POS;
+                minecraft.debugEntries.isOverlayVisible = false;
+                minecraft.debugEntries.rebuildCurrentList();
+            }
+        } else {
+            xPos = Math.max(0, (int) (xPos / GeneralOptions.animationSpeed) - step);
+        }
+        lastAnimationUpdate = time;
     }
 }

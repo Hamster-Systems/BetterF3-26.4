@@ -35,7 +35,6 @@ public class MiscLeftModule extends BaseModule {
             "Biome:",
             "Local Difficulty:",
             "Chunks[");
-    private int leftSideSize = 0;
 
     /**
      * Instantiates a new Misc left module.
@@ -65,12 +64,13 @@ public class MiscLeftModule extends BaseModule {
     /**
      * Updates the lines.
      *
-     * @param lines the lines
+     * @param immutableLines the lines
      */
-    public void update(final List<String> lines) {
+    public void update(final List<String> immutableLines) {
+        final List<String> lines = new ArrayList<>(immutableLines);
 
         // Parse lines to find non-vanilla lines, it's a mess
-        if (!lines.isEmpty() && lines.size() != this.leftSideSize) {
+        if (!lines.isEmpty()) {
 
             // copy of list for .remove()
             final List<String> listCopy = new ArrayList<>(lines);
@@ -92,7 +92,6 @@ public class MiscLeftModule extends BaseModule {
                     }
                 }
             }
-            this.leftSideSize = lines.size();
         }
         ((DebugLineList) this.lines.getFirst()).values(lines);
     }
